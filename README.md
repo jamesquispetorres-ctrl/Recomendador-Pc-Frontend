@@ -1,85 +1,75 @@
-# 🖥️ Frontend — Sistema Inteligente de Recomendación de Laptops
+# 🐼 LaptopAI — Frontend
 
-Interfaz de usuario moderna y reactiva construida con **React 19** y **Vite**, diseñada para guiar al usuario en la búsqueda, comparación y selección de equipos de cómputo adaptados a su perfil de uso y presupuesto.
+Recomendador de laptops y PCs con IA: el usuario responde 3 preguntas (uso, tipo de equipo y presupuesto) y recibe un ranking de equipos reales de Mercado Libre Perú, con un análisis explicado por Gemini, un comparador y un asistente conversacional (Panda).
+
+---
+
+## ✨ Funcionalidades
+
+- **Asistente en 3 pasos** (`WizardModal`) con selección de perfil, tipo de equipo y presupuesto; en móvil se muestra como *bottom sheet*.
+- **Resultados con puntuación explicada**: anillo de coincidencia, desglose por componente (CPU, GPU, RAM, almacenamiento, valor y afinidad), filtros y ordenamiento.
+- **Comparador** de hasta 3 equipos con ganador por fila y veredicto.
+- **Chat con Panda**, analista tecnológico con Gemini: memoria de la conversación y respuestas limitadas a hardware.
+- **Demo guiada** de 14 pasos (driver.js) que recorre la app de forma automática para quien la visita por primera vez.
+- **Modo sin conexión**: si la API no responde, el motor de puntuación se ejecuta en el navegador con un catálogo empaquetado.
+- **Moneda PEN / USD** y preferencias guardadas en el navegador.
+- Diseño *mobile-first*, accesible y con animaciones (motion).
 
 ---
 
 ## 🚀 Tecnologías
 
-- **React 19** — Renderizado declarativo y concurrente.
-- **Vite 8** — Entorno de desarrollo ultrarrápido y empaquetado optimizado.
-- **Zustand** — Gestión de estado global ligera y escalable.
-- **Axios** — Cliente HTTP con interceptores centralizados y timeouts configurados.
-- **Vanilla CSS (Design System propio)** — Diseño dark glassmorphism, tipografías modernas, transiciones y microanimaciones sin dependencias externas pesadas.
+| Área | Herramientas |
+|---|---|
+| UI | React 19, Vite 8, CSS propio (design system oscuro, Space Grotesk + Inter) |
+| Estado | Zustand (con `persist` para moneda y demo vista) |
+| Animación e iconos | motion, lucide-react |
+| Demo guiada | driver.js |
+| Chat | react-markdown |
+| Datos | Axios con interceptores y *fallback* local |
+
+Las partes pesadas (demo guiada, chat y comparador) se cargan bajo demanda para mantener el bundle inicial ligero.
 
 ---
 
-## 📁 Estructura del Frontend
+## 📁 Estructura
 
 ```text
-frontend/
-├── public/                 # Recursos públicos y favicon
-├── src/
-│   ├── assets/             # Imágenes y recursos estáticos
-│   ├── components/         # Componentes reutilizables de UI
-│   │   ├── WizardModal.jsx           # Modal interactivo en 3 pasos
-│   │   ├── ComparadorModal.jsx       # Modal de comparación de especificaciones
-│   │   ├── EquipoCard.jsx            # Tarjeta de producto con specs y precio
-│   │   ├── LaptopCarousel.jsx        # Carrusel animado de equipos destacados
-│   │   ├── StarRating.jsx            # Componente de calificación por estrellas
-│   │   └── GeolocalizacionProvider.jsx # Contexto/selector de ubicación regional
-│   ├── services/
-│   │   ├── api.js                    # Instancia Axios con interceptores
-│   │   └── equiposService.js         # Métodos de consumo del backend Django
-│   ├── store/              # Stores globales de Zustand
-│   ├── App.jsx             # Vista principal, hero, secciones y lógica de modales
-│   ├── index.css           # Tokens de diseño, estilos globales y utilidades
-│   └── main.jsx            # Punto de entrada de React
-├── .env.example            # Plantilla de variables de entorno
-├── package.json            # Scripts y dependencias
-├── vercel.json             # Configuración de despliegue en Vercel
-└── vite.config.js          # Configuración de Vite
+src/
+├── components/        # Navbar, Hero, Profiles, WizardModal, Results, EquipoCard,
+│                      # ComparadorModal, CompareBar, ChatBot, Footer…
+├── data/catalogo.json # Catálogo empaquetado para el modo sin conexión
+├── lib/
+│   ├── scoring.js     # Port en JS del motor de puntuación del backend
+│   ├── format.js      # Precios, monedas, imágenes y nombres de perfiles
+│   ├── demoTour.js    # Pasos de la demo guiada
+│   └── icons.js       # Mapa explícito de iconos (tree-shaking)
+├── services/          # Cliente Axios y llamadas a la API con respaldo local
+├── store/appStore.js  # Estado global (Zustand)
+└── App.jsx
 ```
 
 ---
 
-## 🛠️ Instalación y Configuración
+## 🛠️ Puesta en marcha
 
-### 1. Instalar dependencias
 ```bash
 npm install
+cp .env.example .env    # VITE_API_URL=http://localhost:8000/api
+npm run dev             # http://localhost:5173
 ```
 
-### 2. Configurar variables de entorno
-Crea un archivo `.env` basado en `.env.example`:
-```bash
-cp .env.example .env
-```
-
-Contenido de `.env`:
-```env
-# Para desarrollo local conectando con Django en el puerto 8000:
-VITE_API_URL=http://localhost:8000/api
-
-# Para apuntar al backend desplegado en Render:
-# VITE_API_URL=https://laptops-backend.onrender.com/api
-```
+| Script | Descripción |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Bundle de producción en `dist/` |
+| `npm run preview` | Sirve el build localmente |
+| `npm run lint` | Linter con Oxlint |
 
 ---
 
-## 📜 Scripts Disponibles
+## 🌐 Despliegue (Vercel)
 
-- `npm run dev`: Inicia el servidor de desarrollo en `http://localhost:5173`.
-- `npm run build`: Genera el bundle de producción en el directorio `dist/`.
-- `npm run preview`: Sirve localmente la versión compilada para pruebas previas al despliegue.
-- `npm run lint`: Ejecuta el linter rápido con Oxlint.
+`vercel.json` incluye *rewrites* para SPA y caché inmutable en `/assets/`. Configura `VITE_API_URL` con la URL pública del backend (por ejemplo `https://recomendador-pc-backend.onrender.com/api`).
 
----
-
-## 🌐 Despliegue en Vercel
-
-Este proyecto cuenta con `vercel.json` preconfigurado con:
-- Rewrites automáticos hacia `index.html` para soporte de Single Page Application (SPA).
-- Cabeceras de caché inmutable (`max-age=31536000`) para recursos estáticos dentro de `/assets/`.
-
-Simplemente conecta el repositorio a Vercel y añade la variable de entorno `VITE_API_URL` apuntando a tu backend en producción.
+Imágenes de stock: [Unsplash](https://unsplash.com).

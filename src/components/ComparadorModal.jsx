@@ -1,145 +1,109 @@
-import StarRating from './StarRating'
+import { useEffect } from 'react'
+import { motion } from 'motion/react'
+import { X, Trophy, ExternalLink, Sparkles } from 'lucide-react'
+import { useApp } from '../store/appStore'
+import { formatPrecio, imagenEquipo, nombreEquipo } from '../lib/format'
+import ScoreRing from './ScoreRing'
 
-export default function ComparadorModal({ equipos, onClose }) {
-  const formatPrecio = (precio) =>
-    `$${Number(precio).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+// mejor: 'max' | 'min' | null  — para resaltar el ganador de cada fila
+const FILAS = [
+  { label: 'Coincidencia', get: (e) => `${e.porcentaje_beneficio}%`, val: (e) => e.porcentaje_beneficio, mejor: 'max' },
+  { label: 'Precio', get: (e, m) => formatPrecio(e.precio, m), val: (e) => e.precio, mejor: 'min' },
+  { label: 'Procesador', get: (e) => e.procesador, val: (e) => e.desglose?.cpu, mejor: 'max' },
+  { label: 'Gráficos', get: (e) => e.tarjeta_grafica || 'Integrada', val: (e) => e.desglose?.gpu, mejor: 'max' },
+  { label: 'RAM', get: (e) => `${e.memoria_ram} GB`, val: (e) => e.memoria_ram, mejor: 'max' },
+  { label: 'Almacenamiento', get: (e) => e.almacenamiento, val: (e) => e.desglose?.almacenamiento, mejor: 'max' },
+  { label: 'Pantalla', get: (e) => (e.tamanio_pantalla ? `${e.tamanio_pantalla}"` : 'Monitor aparte'), val: () => null },
+  { label: 'Tipo', get: (e) => (e.tipo === 'laptop' ? 'Laptop' : 'PC escritorio'), val: () => null },
+]
 
-  const getBeneficio = (eq) =>
-    eq.porcentaje_beneficio ||
-    Math.min(98, Math.max(65, Math.round((eq.score_afinidad || 0.5) * 100)))
+function ganador(equipos, fila) {
+  if (!fila.mejor) return -1
+  const vals = equipos.map(fila.val)
+  if (vals.some((v) => v == null) || new Set(vals).size === 1) return -1
+  const objetivo = fila.mejor === 'max' ? Math.max(...vals) : Math.min(...vals)
+  return vals.indexOf(objetivo)
+}
 
-  const specs = [
-    { label: 'Precio',        icon: '💰', get: (eq) => formatPrecio(eq.precio) },
-    { label: 'Procesador',    icon: '⚡', get: (eq) => eq.procesador?.split(' ').slice(0, 5).join(' ') || 'N/D' },
-    { label: 'RAM',           icon: '🧠', get: (eq) => `${eq.memoria_ram} GB` },
-    { label: 'Almacenamiento',icon: '💾', get: (eq) => eq.almacenamiento || 'N/D' },
-    { label: 'Tarjeta Gráfica',icon: '🎮',get: (eq) => eq.tarjeta_grafica || 'Integrada' },
-    { label: 'Pantalla',      icon: '🖥️', get: (eq) => eq.tamanio_pantalla ? `${eq.tamanio_pantalla}"` : 'N/D' },
-    { label: 'Beneficio',     icon: '📈', get: (eq) => `${getBeneficio(eq)}%` },
-    { label: 'Tienda',        icon: '🏪', get: (eq) => eq.tienda || 'Tienda Verificada' },
-  ]
+export default function ComparadorModal() {
+  const ids = useApp((s) => s.comparar)
+  const resultados = useApp((s) => s.resultados)
+  const moneda = useApp((s) => s.moneda)
+  const close = () => useApp.getState().setCompareOpen(false)
+  const equipos = ids.map((id) => resultados?.recomendaciones?.find((e) => e.id === id)).filter(Boolean)
 
-  // Colores para destacar el mejor valor
-  const getBestIndex = (specKey) => {
-    if (specKey === 'Precio') {
-      // Menor precio gana
-      const precios = equipos.map((eq) => Number(eq.precio))
-      const min = Math.min(...precios)
-      return precios.indexOf(min)
-    }
-    if (specKey === 'RAM') {
-      const rams = equipos.map((eq) => Number(eq.memoria_ram))
-      const max = Math.max(...rams)
-      return rams.indexOf(max)
-    }
-    if (specKey === 'Beneficio') {
-      const bens = equipos.map((eq) => getBeneficio(eq))
-      const max = Math.max(...bens)
-      return bens.indexOf(max)
-    }
-    return -1
-  }
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && !useApp.getState().demoActiva && close()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
-  const visibleEquipos = equipos.slice(0, 3) // Max 3 columnas
-
-  const getEnlaceML = (eq) => {
-    const cleanMarca = eq.marca?.toLowerCase().includes(eq.modelo?.toLowerCase()) ? '' : eq.marca
-    const slug = `${cleanMarca} ${eq.modelo}`.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    return eq.enlace_compra?.startsWith('http') ? eq.enlace_compra : `https://listado.mercadolibre.com.pe/${slug}`
-  }
+  if (equipos.length === 0) return null
+  const campeon = equipos.reduce((a, b) => (b.porcentaje_beneficio > a.porcentaje_beneficio ? b : a))
 
   return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="comparador-panel">
-
-        {/* Header */}
-        <div className="comparador-header">
+    <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <motion.div
+        className="sheet compare"
+        id="tour-comparador"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Comparador de equipos"
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', damping: 26, stiffness: 260 }}
+      >
+        <div className="compare__head">
           <div>
-            <h2 className="comparador-title">⚖️ Comparar Laptops</h2>
-            <p className="comparador-subtitle">
-              {visibleEquipos.length} equipos para comparar
-            </p>
+            <span className="eyebrow">Comparador</span>
+            <h2>Cara a cara</h2>
           </div>
-          <button className="modal-close" onClick={onClose} aria-label="Cerrar comparador">✕</button>
+          <button className="icon-btn" onClick={close} aria-label="Cerrar comparador"><X size={18} /></button>
         </div>
 
-        <div className="comparador-scroll">
-          <table className="comparador-table">
+        <div className="compare__verdict">
+          <Trophy size={18} />
+          <p>
+            Para tu perfil gana <strong>{nombreEquipo(campeon)}</strong> con {campeon.porcentaje_beneficio}% de coincidencia
+            {campeon.precio !== Math.min(...equipos.map((e) => e.precio)) && ', aunque no es la más barata'}.
+          </p>
+        </div>
+
+        <div className="compare__scroll">
+          <table className="compare__table" style={{ '--cols': equipos.length }}>
             <thead>
               <tr>
-                <th className="comparador-th-spec">Especificación</th>
-                {visibleEquipos.map((eq, i) => (
-                  <th key={i} className="comparador-th-equipo">
-                    <div className="comparador-equipo-header">
-                      <div className="comparador-equipo-rank">#{i + 1}</div>
-                      <div className="comparador-equipo-nombre">
-                        {eq.marca} {eq.modelo?.split(' ').slice(0, 3).join(' ')}
-                      </div>
-                      <span className="badge-mercadolibre" style={{ fontSize: '0.65rem' }}>
-                        🟡 Tienda Online
-                      </span>
+                <th scope="col"><span className="sr-only">Característica</span></th>
+                {equipos.map((e) => (
+                  <th key={e.id} scope="col">
+                    <div className="compare__eq">
+                      <img src={imagenEquipo(e)} alt="" />
+                      <ScoreRing value={e.porcentaje_beneficio} size={48} />
+                      <strong>{nombreEquipo(e)}</strong>
+                      {e.id === campeon.id && <span className="chip chip--glow"><Sparkles size={11} /> Ganador</span>}
                     </div>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {specs.map((spec) => {
-                const bestIdx = getBestIndex(spec.label)
+              {FILAS.map((f) => {
+                const g = ganador(equipos, f)
                 return (
-                  <tr key={spec.label} className="comparador-row">
-                    <td className="comparador-td-spec">
-                      <span>{spec.icon}</span>
-                      <span>{spec.label}</span>
-                    </td>
-                    {visibleEquipos.map((eq, i) => (
-                      <td
-                        key={i}
-                        className={`comparador-td-val ${bestIdx === i ? 'comparador-td-best' : ''}`}
-                      >
-                        {bestIdx === i && <span className="comparador-best-badge">✓ Mejor</span>}
-                        {spec.get(eq)}
-                      </td>
+                  <tr key={f.label}>
+                    <th scope="row">{f.label}</th>
+                    {equipos.map((e, i) => (
+                      <td key={e.id} className={i === g ? 'win' : ''}>{f.get(e, moneda)}</td>
                     ))}
                   </tr>
                 )
               })}
-
-              {/* Fila explicación Gemini */}
-              <tr className="comparador-row">
-                <td className="comparador-td-spec"><span>🤖</span><span>Análisis IA</span></td>
-                {visibleEquipos.map((eq, i) => (
-                  <td key={i} className="comparador-td-val comparador-td-ia">
-                    {eq.explicacion
-                      ? <span className="comparador-ia-text">"{eq.explicacion.slice(0, 100)}..."</span>
-                      : <span style={{ color: '#475569', fontSize: '0.75rem' }}>Sin análisis IA</span>
-                    }
-                  </td>
-                ))}
-              </tr>
-
-              {/* Fila Valoración */}
-              <tr className="comparador-row">
-                <td className="comparador-td-spec"><span>⭐</span><span>Tu valoración</span></td>
-                {visibleEquipos.map((eq, i) => (
-                  <td key={i} className="comparador-td-val">
-                    <StarRating equipoId={eq.id} equipoNombre={`${eq.marca} ${eq.modelo}`} />
-                  </td>
-                ))}
-              </tr>
-
-              {/* Fila botón compra */}
-              <tr className="comparador-row">
-                <td className="comparador-td-spec"><span>🛒</span><span>Comprar</span></td>
-                {visibleEquipos.map((eq, i) => (
-                  <td key={i} className="comparador-td-val">
-                    <a
-                      href={getEnlaceML(eq)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-mercadolibre comparador-btn-ml"
-                    >
-                      Ver en ML →
+              <tr>
+                <th scope="row">Comprar</th>
+                {equipos.map((e) => (
+                  <td key={e.id}>
+                    <a className="btn btn--primary btn--sm" href={e.enlace_compra} target="_blank" rel="noopener noreferrer">
+                      Ver oferta <ExternalLink size={13} />
                     </a>
                   </td>
                 ))}
@@ -147,7 +111,7 @@ export default function ComparadorModal({ equipos, onClose }) {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }
