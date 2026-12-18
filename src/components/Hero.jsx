@@ -1,117 +1,121 @@
 import { motion } from 'motion/react'
-import { ArrowRight, PlayCircle, Cpu, MemoryStick, Gpu, Sparkles, ShieldCheck } from 'lucide-react'
+import { ArrowRight, PlayCircle, Sparkles } from 'lucide-react'
 import { useApp } from '../store/appStore'
 import { iniciarDemo } from '../lib/demo'
 import { formatPrecio } from '../lib/format'
-import ScoreRing from './ScoreRing'
 
-const fade = (d = 0) => ({
-  initial: { opacity: 0, y: 24 },
+const EASE = [0.22, 1, 0.36, 1]
+
+// Tiempo en que termina de abrirse la foto; el texto entra después.
+const FOTO = 1.3
+const PASO = 0.07
+
+const LINEAS = [
+  [{ t: 'Tu' }, { t: 'próxima' }, { t: 'laptop,' }],
+  [{ t: 'elegida', grad: true }, { t: 'por', grad: true }, { t: 'IA', grad: true }],
+  [{ t: 'en' }, { t: '30' }, { t: 'segundos.' }],
+]
+const TOTAL_PALABRAS = LINEAS.flat().length
+
+const aparecer = (d) => ({
+  initial: { opacity: 0, y: 20 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.7, delay: d, ease: [0.22, 1, 0.36, 1] },
+  transition: { duration: 0.7, delay: d, ease: EASE },
 })
 
-const BARRAS = [
-  { label: 'GPU', icon: Gpu, v: 88 },
-  { label: 'CPU', icon: Cpu, v: 92 },
-  { label: 'RAM', icon: MemoryStick, v: 94 },
-]
+function TituloRevelado() {
+  let i = 0
+  return (
+    <h1 className="hero__title" aria-label="Tu próxima laptop, elegida por IA en 30 segundos.">
+      {LINEAS.map((linea, l) => (
+        <span className="hero__line" key={l} aria-hidden="true">
+          {linea.map((p) => {
+            const delay = FOTO * 0.55 + i++ * PASO
+            return (
+              <span className="word" key={p.t}>
+                <motion.span
+                  className={p.grad ? 'word__in grad-text' : 'word__in'}
+                  initial={{ y: '110%', rotate: 6 }}
+                  animate={{ y: '0%', rotate: 0 }}
+                  transition={{ duration: 0.8, delay, ease: EASE }}
+                >
+                  {p.t}
+                </motion.span>
+              </span>
+            )
+          })}
+        </span>
+      ))}
+    </h1>
+  )
+}
 
 export default function Hero() {
   const openWizard = useApp((s) => s.openWizard)
   const stats = useApp((s) => s.stats)
   const moneda = useApp((s) => s.moneda)
+  const despues = FOTO * 0.55 + TOTAL_PALABRAS * PASO + 0.25
 
   return (
     <section className="hero" id="inicio">
-      <div className="hero__bg" aria-hidden="true">
-        <img src="/assets/hero_poster.webp" alt="" fetchPriority="high" />
-      </div>
-      <div className="hero__grid" aria-hidden="true" />
-      <div className="aurora" aria-hidden="true"><span /><span /><span /></div>
+      {/* Foto a pantalla completa revelada con clip-path desde el centro */}
+      <motion.div
+        className="hero__media"
+        aria-hidden="true"
+        initial={{ clipPath: 'inset(38% 30% 38% 30% round 28px)' }}
+        animate={{ clipPath: 'inset(0% 0% 0% 0% round 0px)' }}
+        transition={{ duration: FOTO, ease: [0.76, 0, 0.24, 1] }}
+      >
+        <motion.img
+          src="/assets/hero_poster.webp"
+          alt=""
+          fetchPriority="high"
+          initial={{ scale: 1.35 }}
+          animate={{ scale: 1.05 }}
+          transition={{ duration: FOTO + 0.6, ease: EASE }}
+        />
+        <span className="hero__veil" />
+      </motion.div>
 
       <div className="container hero__inner">
-        <div className="hero__copy">
-          <motion.div {...fade(0)} className="chip chip--glow">
-            <Sparkles size={14} /> Machine Learning + Google Gemini
-          </motion.div>
-
-          <motion.h1 {...fade(0.08)}>
-            Tu próxima laptop,<br />
-            <span className="grad-text">elegida por IA</span> en 30 segundos.
-          </motion.h1>
-
-          <motion.p {...fade(0.16)} className="hero__lead">
-            Responde 3 preguntas y un motor híbrido analiza CPU, GPU, RAM y precio de
-            {' '}{stats?.total_equipos ?? 49} equipos reales de Mercado Libre Perú. Gemini te explica
-            por qué cada uno encaja contigo.
-          </motion.p>
-
-          <motion.div {...fade(0.24)} className="hero__cta" id="tour-hero-cta">
-            <button className="btn btn--primary btn--lg" onClick={() => openWizard(0)}>
-              Encontrar mi equipo <ArrowRight size={18} />
-            </button>
-            <button className="btn btn--glass btn--lg" onClick={iniciarDemo}>
-              <PlayCircle size={18} /> Ver demo guiada
-            </button>
-          </motion.div>
-
-          <motion.dl {...fade(0.32)} className="hero__stats">
-            <div><dt>{stats?.total_equipos ?? 49}</dt><dd>equipos reales</dd></div>
-            <div><dt>{stats?.marcas ?? 12}</dt><dd>marcas</dd></div>
-            <div>
-              <dt>{formatPrecio(stats?.precio_min ?? 899, moneda)}</dt>
-              <dd>desde</dd>
-            </div>
-          </motion.dl>
-        </div>
-
-        {/* Tarjeta de vista previa del producto */}
-        <motion.div
-          className="hero__preview"
-          initial={{ opacity: 0, y: 40, rotate: 2 }}
-          animate={{ opacity: 1, y: 0, rotate: 0 }}
-          transition={{ duration: 0.9, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          aria-hidden="true"
-        >
-          <div className="preview-card">
-            <div className="preview-card__img">
-              <img src="/assets/laptop_gaming.webp" alt="" />
-              <span className="chip chip--dark">#1 para Gaming</span>
-            </div>
-            <div className="preview-card__body">
-              <div className="preview-card__head">
-                <div>
-                  <small>Asus</small>
-                  <strong>ROG Zephyrus G14</strong>
-                </div>
-                <ScoreRing value={94} size={64} />
-              </div>
-              {BARRAS.map((b, i) => (
-                <div className="mini-bar" key={b.label}>
-                  <b.icon size={14} />
-                  <span>{b.label}</span>
-                  <div><motion.i initial={{ width: 0 }} animate={{ width: `${b.v}%` }} transition={{ delay: 0.9 + i * 0.15, duration: 1 }} /></div>
-                </div>
-              ))}
-              <p className="preview-card__ia">
-                <Sparkles size={14} /> “Su RTX 4070 mueve juegos AAA a más de 100 FPS en 1080p.”
-              </p>
-            </div>
-          </div>
-
-          <motion.div className="float-badge float-badge--a" animate={{ y: [0, -10, 0] }} transition={{ duration: 5, repeat: Infinity }}>
-            <ShieldCheck size={16} /> Precios reales
-          </motion.div>
-          <motion.div className="float-badge float-badge--b" animate={{ y: [0, 10, 0] }} transition={{ duration: 6, repeat: Infinity }}>
-            <Sparkles size={16} /> Explicado por Gemini
-          </motion.div>
+        <motion.div {...aparecer(FOTO * 0.45)} className="chip chip--glow">
+          <Sparkles size={14} /> Machine Learning + Google Gemini
         </motion.div>
+
+        <TituloRevelado />
+
+        <motion.p {...aparecer(despues)} className="hero__lead">
+          Responde 3 preguntas y un motor híbrido analiza CPU, GPU, RAM y precio de
+          {' '}{stats?.total_equipos ?? 49} equipos reales de Mercado Libre Perú. Gemini te explica
+          por qué cada uno encaja contigo.
+        </motion.p>
+
+        <motion.div {...aparecer(despues + 0.1)} className="hero__cta" id="tour-hero-cta">
+          <button className="btn btn--primary btn--lg" onClick={() => openWizard(0)}>
+            Encontrar mi equipo <ArrowRight size={18} />
+          </button>
+          <button className="btn btn--glass btn--lg" onClick={iniciarDemo}>
+            <PlayCircle size={18} /> Ver demo guiada
+          </button>
+        </motion.div>
+
+        <motion.dl {...aparecer(despues + 0.2)} className="hero__stats">
+          <div><dt>{stats?.total_equipos ?? 49}</dt><dd>equipos reales</dd></div>
+          <div><dt>{stats?.marcas ?? 12}</dt><dd>marcas</dd></div>
+          <div><dt>{formatPrecio(stats?.precio_min ?? 899, moneda)}</dt><dd>desde</dd></div>
+        </motion.dl>
       </div>
 
-      <a href="#como-funciona" className="scroll-cue" aria-label="Bajar">
+      <motion.a
+        href="#como-funciona"
+        className="scroll-cue"
+        aria-label="Bajar"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: despues + 0.5 }}
+      >
         <span />
-      </a>
+      </motion.a>
     </section>
   )
 }
