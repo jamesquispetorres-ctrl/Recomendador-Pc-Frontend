@@ -11,9 +11,8 @@ const FOTO = 1.3
 const PASO = 0.07
 
 const LINEAS = [
-  [{ t: 'Tu' }, { t: 'próxima' }, { t: 'laptop,' }],
-  [{ t: 'elegida', grad: true }, { t: 'por', grad: true }, { t: 'IA', grad: true }],
-  [{ t: 'en' }, { t: '30' }, { t: 'segundos.' }],
+  [{ t: 'La' }, { t: 'laptop' }, { t: 'o' }, { t: 'PC' }, { t: 'ideal' }],
+  [{ t: 'para', grad: true }, { t: 'lo', grad: true }, { t: 'que', grad: true }, { t: 'tú', grad: true }, { t: 'haces.', grad: true }],
 ]
 const TOTAL_PALABRAS = LINEAS.flat().length
 
@@ -26,7 +25,7 @@ const aparecer = (d) => ({
 function TituloRevelado() {
   let i = 0
   return (
-    <h1 className="hero__title" aria-label="Tu próxima laptop, elegida por IA en 30 segundos.">
+    <h1 className="hero__title" aria-label="La laptop o PC ideal para lo que tú haces.">
       {LINEAS.map((linea, l) => (
         <span className="hero__line" key={l} aria-hidden="true">
           {linea.map((p) => {
@@ -35,7 +34,7 @@ function TituloRevelado() {
               <span className="word" key={p.t}>
                 <motion.span
                   className={p.grad ? 'word__in grad-text' : 'word__in'}
-                  initial={{ y: '110%', rotate: 6 }}
+                  initial={{ y: '130%', rotate: 6 }}
                   animate={{ y: '0%', rotate: 0 }}
                   transition={{ duration: 0.8, delay, ease: EASE }}
                 >
@@ -85,9 +84,8 @@ export default function Hero() {
         <TituloRevelado />
 
         <motion.p {...aparecer(despues)} className="hero__lead">
-          Responde 3 preguntas y un motor híbrido analiza CPU, GPU, RAM y precio de
-          {' '}{stats?.total_equipos ?? 49} equipos reales de Mercado Libre Perú. Gemini te explica
-          por qué cada uno encaja contigo.
+          Dinos para qué la usarás y cuánto quieres gastar. La IA compara
+          {' '}{stats?.total_equipos ?? 49} equipos reales y te explica cuál te conviene.
         </motion.p>
 
         <motion.div {...aparecer(despues + 0.1)} className="hero__cta" id="tour-hero-cta">
