@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Menu, X, PlayCircle, Sparkles } from 'lucide-react'
 import { useApp } from '../store/appStore'
 import { iniciarDemo } from '../lib/demo'
+import Logo from './Logo'
 
 const LINKS = [
   { href: '#como-funciona', label: 'Cómo funciona' },
@@ -46,7 +47,7 @@ export default function Navbar() {
     <header className={`nav ${scrolled ? 'nav--scrolled' : ''}`}>
       <div className="container nav__inner">
         <a href="#" className="brand" aria-label="LaptopAI inicio">
-          <img src="/assets/panda_logo.webp" alt="" width="36" height="36" />
+          <Logo size={28} />
           <span>Laptop<b>AI</b></span>
         </a>
 

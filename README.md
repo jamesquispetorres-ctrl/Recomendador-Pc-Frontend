@@ -73,3 +73,7 @@ npm run dev             # http://localhost:5173
 `vercel.json` incluye *rewrites* para SPA y caché inmutable en `/assets/`. Configura `VITE_API_URL` con la URL pública del backend (por ejemplo `https://recomendador-pc-backend.onrender.com/api`).
 
 Imágenes de stock: [Unsplash](https://unsplash.com).
+
+## Créditos
+
+- Avatar de Panda: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) de Microsoft, licencia MIT (`public/assets/panda.LICENSE.txt`).

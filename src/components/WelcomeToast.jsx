@@ -31,7 +31,7 @@ export default function WelcomeToast() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20 }}
         >
-          <img src="/assets/panda_logo.webp" alt="" />
+          <img src="/assets/panda.png" alt="" />
           <div>
             <strong>¿Primera vez aquí?</strong>
             <p>Mira cómo funciona en una demo guiada de 60 segundos.</p>

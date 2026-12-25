@@ -1,10 +1,12 @@
+import Logo from './Logo'
+
 export default function Footer() {
   return (
     <footer className="footer">
       <div className="container footer__inner">
         <div className="footer__brand">
           <a href="#" className="brand">
-            <img src="/assets/panda_logo.webp" alt="" width="32" height="32" />
+            <Logo size={28} />
             <span>Laptop<b>AI</b></span>
           </a>
           <p className="muted">Recomendador inteligente de laptops y PCs con inteligencia artificial.</p>

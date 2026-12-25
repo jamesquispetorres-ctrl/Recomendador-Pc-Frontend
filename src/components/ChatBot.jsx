@@ -79,7 +79,7 @@ export default function ChatBot() {
             whileHover={{ scale: 1.06 }}
             aria-label="Abrir chat con Panda, asistente de IA"
           >
-            <img src="/assets/panda_logo.webp" alt="" />
+            <img src="/assets/panda.png" alt="" />
             <span className="chat-fab__label">¿Dudas? Pregúntame</span>
           </motion.button>
         )}
@@ -98,7 +98,7 @@ export default function ChatBot() {
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           >
             <header className="chat__head">
-              <img src="/assets/panda_logo.webp" alt="" />
+              <img src="/assets/panda.png" alt="" />
               <div>
                 <strong>Panda</strong>
                 <small>
